@@ -10,8 +10,11 @@ Installationsbefehle.
 ## Pakete installieren
 
 ```bash
-pip install yfinance pandas matplotlib mplfinance pandas-ta
+pip install yfinance pandas matplotlib mplfinance ta
 ```
+
+> **Hinweis:** `pandas-ta` ist nicht mehr mit Python 3.11 kompatibel.
+> Als Ersatz wird `ta` verwendet — es bietet dieselben Indikatoren, aber mit einer etwas anderen Syntax (siehe Abschnitt 5).
 
 ---
 
@@ -147,30 +150,43 @@ Jede Kerze zeigt Eröffnungs-, Schluss-, Hoch- und Tiefstkurs eines Tages.
 
 ---
 
-## 5. `pandas-ta` — Technische Indikatoren berechnen
+## 5. `ta` — Technische Indikatoren berechnen
 
-> Berechnet über 130 technische Indikatoren direkt auf einem pandas DataFrame.
+> Berechnet technische Indikatoren direkt auf pandas-Spalten.
 > Technische Indikatoren helfen, Trends und mögliche Wendepunkte zu erkennen.
 > **Wichtig:** Als Langzeit-ETF-Investor brauchst du diese seltener —
 > sie sind eher für aktives Trading relevant.
 
 | Befehl | Beschreibung | Wann sinnvoll? |
 |--------|-------------|----------------|
-| `df.ta.sma(length=200)` | Simple Moving Average (Gleitender Ø) | Langfristigen Trend eines ETF oder einer Aktie einschätzen |
-| `df.ta.ema(length=50)` | Exponential Moving Average (gewichteter Ø) | Reagiert schneller auf aktuelle Kursbewegungen als SMA |
-| `df.ta.rsi(length=14)` | Relative Strength Index (0–100) | Ist eine Aktie überkauft (>70) oder überverkauft (<30)? |
-| `df.ta.macd()` | MACD – Moving Average Convergence Divergence | Trendwechsel erkennen: Signal-Linie kreuzt MACD-Linie |
-| `df.ta.bbands()` | Bollinger Bänder (Volatilitätsband) | Ist der Kurs außergewöhnlich hoch oder niedrig im Vergleich zum Ø? |
-| `df.ta.strategy("All")` | Berechnet alle verfügbaren Indikatoren auf einmal | Für Übersicht und Experimente — nicht für täglichen Einsatz |
+| `ta.trend.sma_indicator(df["Close"], 200)` | Simple Moving Average (Gleitender Ø) | Langfristigen Trend eines ETF oder einer Aktie einschätzen |
+| `ta.trend.ema_indicator(df["Close"], 50)` | Exponential Moving Average (gewichteter Ø) | Reagiert schneller auf aktuelle Kursbewegungen als SMA |
+| `ta.momentum.rsi(df["Close"], 14)` | Relative Strength Index (0–100) | Ist eine Aktie überkauft (>70) oder überverkauft (<30)? |
+| `ta.trend.macd(df["Close"])` | MACD-Linie – Moving Average Convergence Divergence | Trendwechsel erkennen: Signal-Linie kreuzt MACD-Linie |
+| `ta.trend.macd_signal(df["Close"])` | MACD-Signal-Linie | In Kombination mit `macd()`: Kreuzung zeigt möglichen Trendwechsel |
+| `ta.volatility.bollinger_hband(df["Close"])` | Oberes Bollinger Band | Kurs nahe dem oberen Band → mögliche Überbewertung |
+| `ta.volatility.bollinger_lband(df["Close"])` | Unteres Bollinger Band | Kurs nahe dem unteren Band → mögliche Unterbewertung |
 
 **Beispiel: RSI für einen ETF berechnen**
 ```python
 import yfinance as yf
-import pandas_ta as ta
+import ta
 
 df = yf.Ticker("IWDA.AS").history(period="1y")
-df["RSI"] = df.ta.rsi(length=14)
+df["RSI"] = ta.momentum.rsi(df["Close"], window=14)
 print(df[["Close", "RSI"]].tail(10))
+```
+
+**Beispiel: Alle gängigen Indikatoren auf einmal hinzufügen**
+```python
+import yfinance as yf
+import ta
+
+df = yf.Ticker("IWDA.AS").history(period="1y")
+df = ta.add_all_ta_features(
+    df, open="Open", high="High", low="Low", close="Close", volume="Volume"
+)
+print(df.columns.tolist())  # Zeigt alle berechneten Spalten
 ```
 
 **Was sagt der RSI?**
@@ -188,7 +204,7 @@ print(df[["Close", "RSI"]].tail(10))
 | Daten filtern, berechnen, Renditen ausrechnen | `pandas` |
 | Einfachen Kursverlauf als Diagramm anzeigen | `matplotlib` |
 | Professionelle Kerzencharts erstellen | `mplfinance` |
-| RSI, MACD oder andere Indikatoren berechnen | `pandas-ta` |
+| RSI, MACD oder andere Indikatoren berechnen | `ta` |
 
 ---
 
